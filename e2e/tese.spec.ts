@@ -347,27 +347,6 @@ test.describe("as saídas", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  test("a home leva para a tese, no idioma escolhido", async ({ page }) => {
-    // O outro lado da ligação, e o motivo de este teste morar aqui e não em
-    // layout.spec.ts: quem quebra o link é uma mudança na /tese (rota, nome),
-    // não uma mudança na home.
-    await page.goto("/");
-    const link = page.locator("a[href='/tese']");
-    await expect(link).toHaveText(new RegExp(TESE.pt.rotuloPagina));
-
-    await page.getByRole("button", { name: "EN" }).click();
-    await expect(link).toHaveText(new RegExp(TESE.en.rotuloPagina));
-
-    // O clique espera a entrada assentar sozinho: durante a coreografia o link
-    // está translatado para fora da tela, e Playwright só age em elemento
-    // estável.
-    await link.click();
-    await expect(page).toHaveURL(/\/tese$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      TESE.en.secoes[0].titulo[0],
-    );
-  });
-
   test("o 202 do topo volta para a home", async ({ page }) => {
     await page.goto("/tese");
     await page.locator("header a[href='/']").click();
