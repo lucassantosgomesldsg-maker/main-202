@@ -43,55 +43,24 @@ describe("a tela", () => {
     expect(screen.queryByText(/SÃO JOSÉ DOS CAMPOS/)).not.toBeInTheDocument();
   });
 
-  it("leva ao login da plataforma da trilha, na mesma aba", () => {
+  it("o topo não tem mais links: só o seletor de idioma", () => {
+    // A TESE, INSCRIÇÃO e LOGIN saíram da home em 14/12/2026. O CONTATO já
+    // tinha saído em 11/10/2026.
     render(<Home />);
-    const link = screen.getByRole("link", { name: "LOGIN" });
-    expect(link).toHaveAttribute("href", "https://trilha.202lab.com.br/login");
-    expect(link).not.toHaveAttribute("target");
-  });
-
-  it("não tem mais o CONTATO", () => {
-    // Saiu da home em 11/10/2026 para dar lugar ao LOGIN. Continua na /tese.
-    render(<Home />);
-    expect(screen.queryByRole("link", { name: /CONTATO/ })).not.toBeInTheDocument();
-    expect(document.querySelector("a[href*='instagram.com']")).toBeNull();
-  });
-
-  it("mostra a logo", () => {
-    render(<Home />);
-    expect(screen.getByRole("img", { name: "202Lab" })).toBeInTheDocument();
+    expect(document.querySelector("header a")).toBeNull();
+    expect(screen.queryByRole("link", { name: COPY.pt.tese })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: COPY.pt.inscricao })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "LOGIN" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "EN" })).toBeInTheDocument();
   });
 });
 
 describe("troca de idioma", () => {
-  it("troca o oneliner para inglês e mantém o LOGIN", async () => {
+  it("troca o oneliner para inglês", async () => {
     const { container } = render(<Home />);
     await userEvent.click(screen.getByRole("button", { name: "EN" }));
     expect(linhas(container)[0]).toHaveTextContent("We amplify talent.");
     expect(linhas(container)[1]).toHaveTextContent("We build the future.");
-    expect(screen.getByRole("link", { name: "LOGIN" })).toHaveAttribute(
-      "href",
-      "https://trilha.202lab.com.br/login",
-    );
-  });
-
-  it("leva à inscrição da trilha, e traduz o rótulo", async () => {
-    // O link nasceu em 01/09/2026 e contraria a §11 da spec da inscrição
-    // ("nenhum link para ela em lugar nenhum do site"), por decisão de produto
-    // registrada lá. O teste existe para que a reversão, se vier, seja
-    // consciente: apagar o link tem de apagar este teste junto.
-    render(<Home />);
-
-    const pt = screen.getByRole("link", { name: COPY.pt.inscricao });
-    expect(pt).toHaveAttribute("href", "/trilha/inscricao");
-    // Sem `target="_blank"`: o destino é do próprio site.
-    expect(pt).not.toHaveAttribute("target");
-
-    await userEvent.click(screen.getByRole("button", { name: "EN" }));
-    expect(screen.getByRole("link", { name: COPY.en.inscricao })).toHaveAttribute(
-      "href",
-      "/trilha/inscricao",
-    );
   });
 
   it("guarda a escolha e o idioma do documento", async () => {

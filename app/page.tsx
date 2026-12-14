@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import Link from "next/link";
 import Palco from "@/components/Palco";
 import SeletorIdioma from "@/components/SeletorIdioma";
 // O alias `as useMotionUmaVez` não é cosmético: a regra react-hooks só
@@ -14,13 +13,12 @@ import { usaMotionUmaVez as useMotionUmaVez } from "@/lib/usaMotionUmaVez";
 // Mesmo motivo do alias acima.
 import { usaIdioma as useIdioma } from "@/lib/usaIdioma";
 import { DURACAO_TOTAL_MAXIMA_MS, TEMPOS } from "@/lib/abertura";
-import { COPY, LOGIN_TRILHA, titulo } from "@/lib/copy";
+import { titulo } from "@/lib/copy";
 import FraseDigitada from "@/components/FraseDigitada";
 import estilos from "./abertura.module.css";
 
 export default function Home() {
   const [idioma, trocarIdioma] = useIdioma();
-  const t = COPY[idioma];
   const jaRodou = useMotionUmaVez();
 
   // `jaRodou` responde "já vi a entrada NESTA SESSÃO?" — a pergunta certa
@@ -52,11 +50,11 @@ export default function Home() {
     const fim = setTimeout(() => {
       setAberturaTerminou(true);
 
-      // O layout não mudou — mas [data-ima="idioma"] e [data-ima="login"]
-      // passaram a entrada inteira TRANSLATADOS para fora da tela, e
+      // O layout não mudou — mas [data-ima="idioma"]
+      // passou a entrada inteira TRANSLATADOS para fora da tela, e
       // getBoundingClientRect (que lib/usaLanterna.ts usa para medir os
       // alvos do ímã) INCLUI transform. Se o visitante mexeu o mouse durante
-      // a entrada, a lanterna já mediu esses dois alvos ainda deslocados, e
+      // a entrada, a lanterna já mediu esse alvo ainda deslocado, e
       // não tem como perceber sozinha que a medição envelheceu:
       // ResizeObserver só dispara em mudança de TAMANHO, e translateX não
       // muda tamanho nenhum. "resize" é o sinal que lib/usaLanterna.ts já
@@ -89,49 +87,9 @@ export default function Home() {
       <header className="topo">
         <SeletorIdioma idioma={idioma} aoTrocar={trocarIdioma} />
 
-        {/* As três âncoras da direita. O grupo existe porque `.topo` é um
-            `space-between`: soltos, os links se espalhariam pela largura do
-            topo em vez de ficarem juntos à direita. É também o grupo, e não
-            cada link, que a abertura anima como um bloco só
-            (`app/abertura.module.css`) — por isso acrescentar um item aqui não
-            mexe na coreografia.
-
-            Nenhum dos três leva `↗`. A seta queria dizer "isto sai do site
-            e abre em outra aba", e era do CONTATO (Instagram), que saiu da
-            home em 11/10/2026 para dar lugar ao LOGIN. O LOGIN vai para outro
-            subdomínio, mas é a mesma 202 e abre na MESMA aba — login em aba
-            nova deixa a home órfã atrás —, então a seta mentiria.
-
-            data-ima: a lanterna gruda em cada um. É só uma marca lida por
-            lib/usaLanterna — nada de pointer-events, nada de listener — então
-            os links continuam clicáveis e focáveis exatamente como eram. */}
-        <div className="topoDireita">
-          <Link className="label tese" data-ima="tese" href="/tese">
-            {t.tese}
-          </Link>
-
-          {/* A inscrição da trilha, desde 01/09/2026.
-
-              A spec §11 fechava o contrário — "nenhum link para ela em lugar
-              nenhum do site, nem home, nem tese, nem rodapé" — e a rota segue
-              `noindex, nofollow`. As duas coisas convivem sem contradição: o
-              `noindex` fala com buscador, este link fala com quem já está na
-              home. A página continua fora do Google.
-
-              Fica entre A TESE e LOGIN, e não depois do LOGIN, porque o LOGIN
-              é o único link que SAI deste site (vai para a plataforma da
-              trilha): pôr um destino interno depois dele quebraria a leitura
-              de "primeiro o site, por último a saída".
-
-              Sem `↗` pelo mesmo motivo que A TESE não tem: a seta significa
-              "isto abre fora", e aqui não abre. */}
-          <Link className="label inscricao" data-ima="inscricao" href="/trilha/inscricao">
-            {t.inscricao}
-          </Link>
-          <a className="label login" data-ima="login" href={LOGIN_TRILHA}>
-            {t.login}
-          </a>
-        </div>
+        {/* O topo direito ficou vazio em 14/12/2026: A TESE, INSCRIÇÃO e
+            LOGIN saíram da home, que agora é só a 202. As rotas continuam no
+            ar (/tese, /trilha/inscricao), só sem link a partir daqui. */}
       </header>
 
       <div className="centro">

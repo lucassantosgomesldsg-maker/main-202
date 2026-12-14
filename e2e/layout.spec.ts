@@ -46,11 +46,9 @@ const VIEWPORTS = [
 
 const IDIOMAS = ["pt", "en"] as const;
 
-// `.tese` entrou em 17/08/2026: o topo passou de dois para três elementos na
-// mesma linha, e em 320px com `THE THESIS` + `CONTACT ↗` a folga ficou em
-// poucos pixels. É exatamente o caso que este teste existe para pegar. O
-// `CONTACT ↗` virou `LOGIN` em 11/10/2026.
-const SELETORES_CANTOS = ["[data-logo]", ".oneliner", ".login", ".tese"];
+// O topo direito (A TESE, INSCRIÇÃO, LOGIN) saiu da home em 14/12/2026; dos
+// cantos sobra o seletor de idioma.
+const SELETORES_CANTOS = ["[data-logo]", ".oneliner", "[data-ima='idioma']"];
 
 /** Semeia o idioma ANTES de qualquer script da página rodar — precisa
  *  existir já na primeira leitura de localStorage em app/page.tsx. */
@@ -214,7 +212,6 @@ async function centro(page: Page, seletor: string) {
  */
 test.describe("o ímã da lanterna", () => {
   const ALVOS = [
-    { nome: "LOGIN", seletor: ".login" },
     { nome: "seletor de idioma", seletor: "[data-ima='idioma']" },
     { nome: "oneliner", seletor: ".oneliner" },
   ];
@@ -239,7 +236,7 @@ test.describe("o ímã da lanterna", () => {
   }
 
   test("mexer o cursor dentro do alvo não solta a luz", async ({ page }) => {
-    const c = await centro(page, ".login");
+    const c = await centro(page, ".oneliner");
     await page.mouse.move(c.pagina.x, c.pagina.y, { steps: 20 });
     await page.waitForTimeout(500);
 
@@ -254,14 +251,15 @@ test.describe("o ímã da lanterna", () => {
   });
 
   test("puxar o cursor para longe solta a luz e devolve o raio", async ({ page }) => {
-    const c = await centro(page, ".login");
+    const c = await centro(page, "[data-ima='idioma']");
     await page.mouse.move(c.pagina.x, c.pagina.y, { steps: 20 });
     await page.waitForTimeout(500);
     expect((await luz(page)).escala).toBeGreaterThan(1.9);
 
     // Puxada de verdade: passos pequenos, como uma mão, não um teleporte.
     for (let i = 1; i <= 10; i++) {
-      await page.mouse.move(c.pagina.x - i * 40, c.pagina.y + i * 30);
+      // Para a direita e para baixo: o seletor mora no canto superior esquerdo.
+      await page.mouse.move(c.pagina.x + i * 40, c.pagina.y + i * 30);
       await page.waitForTimeout(30);
     }
     await page.waitForTimeout(700);
@@ -281,31 +279,6 @@ test.describe("o ímã da lanterna", () => {
     // trazido junto qualquer coisa que recebe ponteiro, ele morreria aqui.
     await page.getByRole("button", { name: "EN" }).click();
     await expect(page.getByText("We amplify talent.")).toBeVisible();
-  });
-
-  test("com o ímã ativo o LOGIN continua focável pelo teclado", async ({ page }) => {
-    const c = await centro(page, ".login");
-    await page.mouse.move(c.pagina.x, c.pagina.y, { steps: 20 });
-    await page.waitForTimeout(400);
-    expect((await luz(page)).escala).toBeGreaterThan(1.9);
-
-    // O limite é uma folga, não a contagem exata de paradas: o que se testa é
-    // "dá para chegar ao LOGIN pelo teclado com o ímã aceso", e não quantos
-    // Tabs isso custa. Era 4 até 01/09/2026; o topo ganhou o link INSCRIÇÃO e o
-    // último link virou a quinta parada (PT, EN, A TESE, INSCRIÇÃO, LOGIN).
-    const login = page.locator(".login");
-    for (let i = 0; i < 8 && !(await login.evaluate((el) => el === document.activeElement)); i++) {
-      await page.keyboard.press("Tab");
-    }
-
-    await expect(login).toBeFocused();
-    const anel = await login.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { cor: s.outlineColor, estilo: s.outlineStyle, largura: s.outlineWidth };
-    });
-    expect(anel.cor).toBe("rgb(198, 255, 62)"); // --verde-sinal
-    expect(anel.estilo).toBe("solid");
-    expect(anel.largura).toBe("1px");
   });
 
   test("a troca de idioma remede o oneliner e o ímã acerta a caixa nova", async ({ page }) => {
@@ -328,13 +301,13 @@ test.describe("o ímã da lanterna", () => {
 
 /**
  * Finding 2 do review final (2026-08-02): a entrada transladada
- * `[data-ima="idioma"]` e `[data-ima="login"]` para fora da tela e os traz
+ * `[data-ima="idioma"]` para fora da tela e o traz
  * de volta — um movimento que ResizeObserver não vê (ele reporta TAMANHO;
  * `translateX` não muda tamanho nenhum) e que `getBoundingClientRect` mede
  * incluindo transform. Se o visitante mexe o mouse a qualquer momento antes
  * do fim da entrada, o primeiro quadro do laço da lanterna consome o
  * `precisaMedir` que o ResizeObserver da montagem já tinha marcado, e mede os
- * dois alvos AINDA deslocados — e, sem mais ninguém marcando `precisaMedir`
+ * alvo AINDA deslocado — e, sem mais ninguém marcando `precisaMedir`
  * de novo, essa medição errada fica congelada pelo resto da visita. Este
  * teste faz exatamente esse gesto (mover o mouse durante a entrada, sem
  * esperar ela terminar antes) e prova que o ímã ainda funciona bem depois.
@@ -342,14 +315,14 @@ test.describe("o ímã da lanterna", () => {
  * quebrava a medição, com a asserção bem depois do fim real.
  */
 test.describe("o ímã sobrevive a mexer o mouse durante a entrada", () => {
-  test("depois de mexer o mouse na entrada, o ímã do LOGIN ainda gruda no centro certo", async ({
+  test("depois de mexer o mouse na entrada, o ímã do seletor de idioma ainda gruda no centro certo", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
     // O gesto que congelava a medição antes da correção: mexer o mouse
-    // enquanto [data-ima='login'] ainda está translatado para fora da
+    // enquanto [data-ima='idioma'] ainda está translatado para fora da
     // tela — a entrada só termina em DURACAO_TOTAL_MAXIMA_MS.
     await page.mouse.move(200, 120, { steps: 5 });
     await page.waitForTimeout(300);
@@ -359,7 +332,7 @@ test.describe("o ímã sobrevive a mexer o mouse durante a entrada", () => {
     // sintético que reafirma a medição (ver o useEffect em app/page.tsx).
     await page.waitForTimeout(DEPOIS_DA_ENTRADA);
 
-    const c = await centro(page, "[data-ima='login']");
+    const c = await centro(page, "[data-ima='idioma']");
     await page.mouse.move(c.pagina.x, c.pagina.y, { steps: 20 });
     await page.waitForTimeout(500);
 
@@ -831,7 +804,7 @@ test.describe("a abertura com movimento reduzido", () => {
   test("o topo já está no lugar, sem ter entrado de lado", async ({ page }) => {
     await page.goto("/");
 
-    for (const seletor of ["[data-ima='idioma']", "[data-ima='login']"]) {
+    for (const seletor of ["[data-ima='idioma']"]) {
       const t = await page
         .locator(seletor)
         .evaluate((el) => getComputedStyle(el).transform);
